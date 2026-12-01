@@ -1,4 +1,4 @@
-@"
+
 .env
 .venv/
 venv/
@@ -9,4 +9,3 @@ temp/
 *.sqlite3
 .DS_Store
 Thumbs.db
-"@ | Set-Content -Encoding ascii .gitignore
