@@ -1,0 +1,149 @@
+{% extends "reports_app/base.html" %}
+{% block title %}Summary{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
+  <div>
+    <h1 class="h3 mb-0">Summary</h1>
+    <small class="text-muted">As of {{ today|date:"j M Y" }}</small>
+  </div>
+  <a class="btn btn-outline-primary btn-sm" href="{% url 'reports_app:tasks_export' %}">Download all tasks (CSV)</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <a class="text-decoration-none text-reset" href="{% url 'reports_app:projects' %}">
+      <div class="card kpi-card shadow-sm border-0 h-100"><div class="card-body">
+        <div class="kpi-label">Total projects</div>
+        <div class="kpi-value">{{ project_count }}</div>
+      </div></div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a class="text-decoration-none text-reset" href="{% url 'reports_app:tasks' %}">
+      <div class="card kpi-card shadow-sm border-0 h-100"><div class="card-body">
+        <div class="kpi-label">Total tasks</div>
+        <div class="kpi-value">{{ stats.total }}</div>
+      </div></div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a class="text-decoration-none text-reset" href="{% url 'reports_app:tasks' %}?status=completed">
+      <div class="card kpi-card shadow-sm border-0 h-100 border-start border-success border-4"><div class="card-body">
+        <div class="kpi-label">Completed</div>
+        <div class="kpi-value text-success">{{ stats.completed }}</div>
+        <small class="text-muted">{{ completion_rate }}% of all tasks</small>
+      </div></div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a class="text-decoration-none text-reset" href="{% url 'reports_app:tasks' %}?overdue=1">
+      <div class="card kpi-card shadow-sm border-0 h-100 border-start border-danger border-4"><div class="card-body">
+        <div class="kpi-label">Overdue</div>
+        <div class="kpi-value text-danger">{{ stats.overdue }}</div>
+        <small class="text-muted">Not completed, past due date</small>
+      </div></div>
+    </a>
+  </div>
+</div>
+
+{% if stats.total == 0 %}
+  <div class="card shadow-sm border-0">
+    <div class="empty-state">
+      <div class="empty-icon">📋</div>
+      <h2 class="h5">No tasks yet</h2>
+      <p>Once tasks are added to {% if report_user.is_admin %}any project{% else %}your projects{% endif %} in the Task Hub, charts will appear here.</p>
+      <a class="btn btn-primary btn-sm" href="{{ php_base_url }}/projects.php">Go to projects</a>
+    </div>
+  </div>
+{% else %}
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm border-0 h-100"><div class="card-body">
+      <h2 class="h6">Tasks by status</h2>
+      <div class="chart-box"><canvas id="statusChart" aria-label="Tasks by status chart" role="img"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm border-0 h-100"><div class="card-body">
+      <h2 class="h6">Tasks by priority</h2>
+      <div class="chart-box"><canvas id="priorityChart" aria-label="Tasks by priority chart" role="img"></canvas></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card shadow-sm border-0 h-100"><div class="card-body">
+      <h2 class="h6 d-flex justify-content-between">Overdue tasks <a class="small" href="{% url 'reports_app:tasks' %}?overdue=1">See all</a></h2>
+      {% if overdue_list %}
+        <ul class="list-group list-group-flush">
+          {% for t in overdue_list %}
+            <li class="list-group-item px-0 d-flex justify-content-between">
+              <span>{{ t.title }}<br><small class="text-muted">{{ t.project.title }} · {{ t.assigned_to.full_name|default:"Unassigned" }}</small></span>
+              <span class="badge bg-danger align-self-start">{{ t.due_date|date:"j M" }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted mb-0">Nothing is overdue. 🎉</p>
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm border-0 h-100"><div class="card-body">
+      <h2 class="h6">Due in the next 7 days</h2>
+      {% if upcoming %}
+        <ul class="list-group list-group-flush">
+          {% for t in upcoming %}
+            <li class="list-group-item px-0 d-flex justify-content-between">
+              <span>{{ t.title }}<br><small class="text-muted">{{ t.project.title }} · {{ t.assigned_to.full_name|default:"Unassigned" }}</small></span>
+              <span class="badge bg-secondary align-self-start">{{ t.due_date|date:"j M" }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted mb-0">No open tasks are due this week.</p>
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+{% endif %}
+
+{{ status_chart|json_script:"status-data" }}
+{{ priority_chart|json_script:"priority-data" }}
+{% endblock %}
+
+{% block scripts %}
+{% if stats.total %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    if (typeof Chart === "undefined") { return; }  // CDN blocked: the KPI cards still work.
+    var statusData = JSON.parse(document.getElementById("status-data").textContent);
+    var priorityData = JSON.parse(document.getElementById("priority-data").textContent);
+
+    new Chart(document.getElementById("statusChart"), {
+      type: "doughnut",
+      data: {
+        labels: statusData.labels,
+        datasets: [{ data: statusData.values, backgroundColor: ["#adb5bd", "#0d6efd", "#198754"] }]
+      },
+      options: { maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+    });
+
+    new Chart(document.getElementById("priorityChart"), {
+      type: "bar",
+      data: {
+        labels: priorityData.labels,
+        datasets: [{ label: "Tasks", data: priorityData.values, backgroundColor: ["#6c757d", "#fd7e14", "#dc3545"] }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

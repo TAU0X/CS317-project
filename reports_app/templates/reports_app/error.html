@@ -1,0 +1,24 @@
+{% extends "reports_app/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm border-0 mt-4">
+      <div class="card-body p-4 text-center">
+        <div class="display-4 fw-bold {% if code == 400 %}text-warning{% elif code == 403 %}text-danger{% else %}text-secondary{% endif %}">{{ code }}</div>
+        <h1 class="h4 mt-2">{{ title }}</h1>
+        <p class="text-muted mb-4">{{ message }}</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          {% if show_login %}
+            <a class="btn btn-primary" href="{{ php_base_url }}/login.php">Sign in to Task Hub</a>
+            <a class="btn btn-outline-secondary" href="{{ php_base_url }}/reports_link.php">Get a new reports link</a>
+          {% else %}
+            <a class="btn btn-primary" href="{% url 'reports_app:summary' %}">Go to reports summary</a>
+            <a class="btn btn-outline-secondary" href="{{ php_base_url }}/dashboard.php">Back to Task Hub</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

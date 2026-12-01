@@ -1,0 +1,9 @@
+# Added by the reports layer. This folder lives inside XAMPP's htdocs, so Apache would
+# otherwise serve the Django secrets file and Python source as plain text.
+# It only blocks Python/Django files; every PHP page works exactly as before.
+
+<FilesMatch "(^\.env.*|\.py|\.pyc|\.sqlite3|^pytest\.ini|^requirements\.txt)$">
+    Require all denied
+</FilesMatch>
+
+RedirectMatch 404 "/(\.venv|venv|__pycache__|\.pytest_cache)(/|$)"

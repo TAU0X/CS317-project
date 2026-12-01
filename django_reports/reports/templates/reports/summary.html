@@ -1,0 +1,31 @@
+{% extends "reports/base.html" %}
+{% block title %}Summary{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Reports summary</h1>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Projects</div><div class="fs-4 fw-bold">{{ projects }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Tasks</div><div class="fs-4 fw-bold">{{ total }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Completed</div><div class="fs-4 fw-bold">{{ completed }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card border-danger"><div class="card-body"><div class="text-danger small">Overdue</div><div class="fs-4 fw-bold text-danger">{{ overdue }}</div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card"><div class="card-body">
+      <h2 class="h6">Tasks by status</h2>
+      <p class="mb-1">Pending: {{ pending }}</p>
+      <p class="mb-1">In progress: {{ in_progress }}</p>
+      <p class="mb-0">Completed: {{ completed }}</p>
+    </div></div>
+  </div>
+  <div class="col-md-6">
+    <div class="card"><div class="card-body">
+      <h2 class="h6">Tasks by priority</h2>
+      <p class="mb-1">Low: {{ low }}</p>
+      <p class="mb-1">Medium: {{ medium }}</p>
+      <p class="mb-0">High: {{ high }}</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

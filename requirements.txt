@@ -1,0 +1,6 @@
+# Django 4.2 is used on purpose: XAMPP ships MariaDB 10.4, and Django 5.x refuses to connect to it.
+Django>=4.2,<5.0
+PyMySQL>=1.1
+python-dotenv>=1.0
+pytest>=8.0
+pytest-django>=4.8

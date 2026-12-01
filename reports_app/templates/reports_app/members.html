@@ -1,0 +1,66 @@
+{% extends "reports_app/base.html" %}
+{% load report_tags %}
+{% block title %}Members{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <h1 class="h3 mb-0">Member workload</h1>
+  {% if unassigned %}
+    <a class="btn btn-sm btn-outline-warning" href="{% url 'reports_app:tasks' %}?assignee=none">{{ unassigned }} unassigned task{{ unassigned|pluralize }}</a>
+  {% endif %}
+</div>
+
+{% if rows %}
+<div class="card shadow-sm border-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th scope="col">{% sort_header "name" "Member" %}</th>
+          <th scope="col">{% sort_header "role" "Role" %}</th>
+          <th scope="col" class="text-end">{% sort_header "projects" "Projects" "desc" %}</th>
+          <th scope="col" class="text-end">{% sort_header "total" "Assigned" "desc" %}</th>
+          <th scope="col" class="text-end">{% sort_header "completed" "Completed" "desc" %}</th>
+          <th scope="col" class="text-end">{% sort_header "open" "Open" "desc" %}</th>
+          <th scope="col" class="text-end">{% sort_header "overdue" "Overdue" "desc" %}</th>
+          <th scope="col" style="min-width: 170px;">{% sort_header "rate" "Completion rate" "desc" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>
+            <a href="{% url 'reports_app:tasks' %}?assignee={{ r.user.id }}">{{ r.user.full_name }}</a>
+            {% if r.is_me %}<span class="badge bg-light text-dark border ms-1">You</span>{% endif %}
+          </td>
+          <td><span class="badge {% if r.user.role == 'admin' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">{{ r.user.role|capfirst }}</span></td>
+          <td class="text-end">{{ r.projects }}</td>
+          <td class="text-end">{{ r.total }}</td>
+          <td class="text-end">{{ r.completed }}</td>
+          <td class="text-end">{{ r.open }}</td>
+          <td class="text-end">{% if r.overdue %}<span class="text-danger fw-semibold">{{ r.overdue }}</span>{% else %}0{% endif %}</td>
+          <td>
+            {% if r.rate is not None %}
+            <div class="progress" role="progressbar" aria-label="{{ r.user.full_name }} completion rate" aria-valuenow="{{ r.rate }}" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar {% if r.rate == 100 %}bg-success{% elif r.rate < 34 %}bg-warning text-dark{% endif %}" style="width: {{ r.rate }}%">{{ r.rate }}%</div>
+            </div>
+            {% else %}
+              <span class="text-muted small">No tasks assigned</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="text-muted small mt-2">Completion rate = completed ÷ assigned tasks{% if not report_user.is_admin %}, counting only tasks in your projects{% endif %}.</p>
+{% else %}
+<div class="card shadow-sm border-0">
+  <div class="empty-state">
+    <div class="empty-icon">👥</div>
+    <h2 class="h5">No members to show</h2>
+    <p>{% if report_user.is_admin %}No users exist yet.{% else %}You are not in any project yet, so there is nobody to compare with.{% endif %}</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

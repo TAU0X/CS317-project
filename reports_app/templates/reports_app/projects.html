@@ -1,0 +1,80 @@
+{% extends "reports_app/base.html" %}
+{% load report_tags %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <h1 class="h3 mb-0">Project progress</h1>
+  <form method="get" class="d-flex gap-2" role="search">
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <input type="hidden" name="dir" value="{{ dir }}">
+    <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search title or owner" aria-label="Search projects">
+    <button class="btn btn-sm btn-primary" type="submit">Search</button>
+    {% if q %}<a class="btn btn-sm btn-outline-secondary" href="?{% query q=None %}">Clear</a>{% endif %}
+  </form>
+</div>
+
+{% if rows %}
+<div class="card shadow-sm border-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th scope="col">{% sort_header "title" "Project" %}</th>
+          <th scope="col">{% sort_header "owner" "Owner" %}</th>
+          <th scope="col">{% sort_header "deadline" "Deadline" %}</th>
+          <th scope="col" class="text-end">{% sort_header "members" "Members" "desc" %}</th>
+          <th scope="col" class="text-end">{% sort_header "completed" "Completed" "desc" %}</th>
+          <th scope="col" class="text-end">{% sort_header "total" "Total" "desc" %}</th>
+          <th scope="col" class="text-end">{% sort_header "overdue" "Overdue" "desc" %}</th>
+          <th scope="col" style="min-width: 160px;">{% sort_header "progress" "Progress" "desc" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>
+            <a href="{% url 'reports_app:tasks' %}?project={{ r.project.id }}">{{ r.project.title }}</a>
+          </td>
+          <td>{{ r.project.owner.full_name }}</td>
+          <td>
+            {% if r.project.deadline %}
+              {{ r.project.deadline|date:"Y-m-d" }}
+              {% if r.deadline_passed %}<span class="badge bg-danger ms-1">Passed</span>{% endif %}
+            {% else %}<span class="text-muted">None</span>{% endif %}
+          </td>
+          <td class="text-end">{{ r.members }}</td>
+          <td class="text-end">{{ r.completed }}</td>
+          <td class="text-end">{{ r.total }}</td>
+          <td class="text-end">{% if r.overdue %}<span class="text-danger fw-semibold">{{ r.overdue }}</span>{% else %}0{% endif %}</td>
+          <td>
+            {% if r.total %}
+            <div class="progress" role="progressbar" aria-label="{{ r.project.title }} progress" aria-valuenow="{{ r.percent }}" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar {% if r.percent == 100 %}bg-success{% elif r.percent < 34 %}bg-warning text-dark{% endif %}" style="width: {{ r.percent }}%">{{ r.percent }}%</div>
+            </div>
+            {% else %}
+              <span class="text-muted small">No tasks yet</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="text-muted small mt-2">{{ rows|length }} project{{ rows|length|pluralize }}. Click a column title to sort, click a project to see its tasks.</p>
+{% else %}
+<div class="card shadow-sm border-0">
+  <div class="empty-state">
+    <div class="empty-icon">📁</div>
+    {% if q %}
+      <h2 class="h5">No projects match “{{ q }}”</h2>
+      <a class="btn btn-outline-secondary btn-sm" href="?">Clear search</a>
+    {% else %}
+      <h2 class="h5">No projects to show</h2>
+      <p>{% if report_user.is_admin %}No projects exist yet.{% else %}You are not a member of any project yet. Ask a project owner to add you.{% endif %}</p>
+      <a class="btn btn-primary btn-sm" href="{{ php_base_url }}/projects.php">Go to Task Hub</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
